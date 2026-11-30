@@ -36,9 +36,9 @@ variable "image_registry" {
 }
 
 variable "image_tag" {
-  description = "Tag d'image AISIA à déployer (ex. v6.14.46). Doit être un manifest multi-arch (arm64 + amd64)."
+  description = "Tag d'image AISIA à déployer (ex. v6.14.47). Doit être un manifest multi-arch (arm64 + amd64)."
   type        = string
-  default     = "v6.14.46"
+  default     = "v6.14.47"
 }
 
 variable "image_frontend_name" {
@@ -182,12 +182,13 @@ locals {
     (var.domain != "" ? "api.${var.domain}" : "")
   )
 
-  # Variables d'environnement communes (liste ["KEY=VALUE"]).
+  # Variables d'environnement communes : map, comme l'attend `container_spec.env`
+  # de kreuzwerker/docker 3.x (une liste faisait échouer `terraform plan`,
+  # mesure du 2026-11-29, scripts/ops/terraform_plan_proof.py).
   base_env = merge(
     { AISIA_TIER = var.tier },
     var.extra_env
   )
-  base_env_list = [for k, v in local.base_env : "${k}=${v}"]
 
   # Labels Traefik pour l'API.
   traefik_api_labels = local.traefik_enabled && local.effective_api_domain != "" ? {

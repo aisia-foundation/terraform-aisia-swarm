@@ -61,7 +61,7 @@ resource "docker_service" "api" {
   task_spec {
     container_spec {
       image = "${var.image_registry}/aisia:${var.image_tag}"
-      env   = concat(local.base_env_list, ["AISIA_COMPONENT=api"])
+      env   = merge(local.base_env, { AISIA_COMPONENT = "api" })
 
       healthcheck {
         test         = ["CMD", "wget", "--spider", "-q", "http://localhost:8000/health"]
@@ -138,7 +138,7 @@ resource "docker_service" "bot" {
   task_spec {
     container_spec {
       image = "${var.image_registry}/aisia:${var.image_tag}"
-      env   = concat(local.base_env_list, ["AISIA_COMPONENT=bot"])
+      env   = merge(local.base_env, { AISIA_COMPONENT = "bot" })
     }
 
     networks_advanced {
@@ -200,7 +200,7 @@ resource "docker_service" "agent" {
   task_spec {
     container_spec {
       image = "${var.image_registry}/aisia:${var.image_tag}"
-      env   = concat(local.base_env_list, ["AISIA_COMPONENT=agent"])
+      env   = merge(local.base_env, { AISIA_COMPONENT = "agent" })
     }
 
     networks_advanced {
@@ -260,10 +260,10 @@ resource "docker_service" "frontend" {
   task_spec {
     container_spec {
       image = "${var.image_registry}/${var.image_frontend_name}:${var.image_tag}"
-      env = concat(local.base_env_list, [
-        "AISIA_COMPONENT=frontend",
-        "AISIA_API_INTERNAL=http://${var.stack_name}_api:8000",
-      ])
+      env = merge(local.base_env, {
+        AISIA_COMPONENT    = "frontend"
+        AISIA_API_INTERNAL = "http://${var.stack_name}_api:8000"
+      })
 
       healthcheck {
         test         = ["CMD", "wget", "--spider", "-q", "http://localhost:3000"]
