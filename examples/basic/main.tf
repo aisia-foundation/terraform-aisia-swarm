@@ -33,7 +33,7 @@ module "aisia" {
   source = "../../"
 
   # Image
-  image_tag      = "v6.14.48"
+  image_tag      = "v6.14.49"
   image_registry = "registry.aisia.fr"
 
   # Stack
