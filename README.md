@@ -8,7 +8,7 @@
 
 # terraform-aisia-swarm
 
-> **Runtime mesuré le 8 décembre 2026** : `/health` **v6.14.49**. Registry public **6.14.49**, publié le 3 décembre 2026. Le code privé du monolithe est **v6.14.50** et n'est pas cette publication. Le tableau est un catalogue daté, pas un nombre de modèles utilisables — module cœur — déployer AISIA sur Docker Swarm existant
+> **v6.14.49** · code **v6.14.50** (worktree candidat non tagué), registry/images LIVE encore **v6.14.49** — module cœur — déployer AISIA sur Docker Swarm existant
 
 ## Cœur d'AISIA (identité produit)
 
@@ -22,10 +22,10 @@ puis cloud si nécessaire — via `BanditRouter`, pas un simple reverse-proxy.
 | vs proxy LLM | AISIA |
 |--------------|-------|
 | 1 provider fixe | **174** moteurs IA |
-| Catalogue modèles | **9568** modèles |
-| Modèles locaux dans ce catalogue daté | **44** / 167 catalogués |
+| Catalogue modèles | **31133** modèles |
+| Modèles locaux configurés (`enabled: true`) | **26** / 103 catalogués |
 | Stateless | Qdrant + audit AI Act + multi-tenant |
-| SaaS opaque | Déployable Swarm/K8s — runtime mesuré **v6.14.49** le 8 décembre 2026 |
+| SaaS opaque | Déployable Swarm/K8s — runtime **v6.14.49** · code **v6.14.50** |
 
 Documentation : [README racine](../../../../README.md) ·
 [Product Identity](../../../../specification/03-Project-State/Product-Identity-AISIA.md)
@@ -88,9 +88,9 @@ provider "docker" {
 
 module "aisia" {
   source  = "aisia-foundation/swarm/aisia"
-  version = "6.14.49"
+  version = "6.14.50"
 
-  image_tag  = "v6.14.49"
+  image_tag  = "v6.14.50"
   stack_name = "aisia"
   tier       = "saas"     # free | saas | baas | paas
   domain     = "client.aisia.fr"
@@ -139,7 +139,7 @@ order              = "stop-first"
 | `docker_host` | string | `unix:///var/run/docker.sock` | URL du Swarm manager (informationnel — configurer le provider en amont) |
 | `stack_name` | string | `aisia` | Préfixe des services Swarm |
 | `image_registry` | string | `registry.aisia.fr` | Registry des images AISIA |
-| `image_tag` | string | `v6.14.49` | Tag d'image (manifest multi-arch requis) |
+| `image_tag` | string | `v6.14.50` | Tag d'image (manifest multi-arch requis) |
 | `image_frontend_name` | string | `aisia-frontend` | Nom de l'image frontend |
 | `domain` | string | `""` | Domaine public frontend (vide = pas de labels Traefik) |
 | `api_domain` | string | `""` | Domaine API (vide = `api.<domain>` si domain fourni) |
@@ -155,6 +155,13 @@ order              = "stop-first"
 | `update_parallelism` | number | `1` | Tâches mises à jour en parallèle (toujours 1) |
 | `update_delay` | string | `"60s"` | Délai entre lots de rolling update |
 | `network_driver` | string | `"overlay"` | Driver réseau Docker |
+| `ollama_cloud_image` | Image Ollama du service cloud GPU (à épingler sur une version officielle) ; vide = absent | `string` | `""` | non |
+| `vllm_cloud_image` | Image vLLM du service cloud GPU (à épingler) ; vide = absent | `string` | `""` | non |
+| `vllm_cloud_model` | Modèle à poids ouverts servi par vLLM (obligatoire si `vllm_cloud_image`) | `string` | `""` | non |
+| `gpu_model_store_path` | Magasin de modèles sur les nœuds GPU (disque local, jamais NFS) | `string` | `"/var/lib/aisia/models"` | non |
+| `vllm_cloud_tensor_parallel` | GPUs de répartition vLLM (`--tensor-parallel-size`) | `number` | `1` | non |
+| `placement_ollama_cloud` | Contraintes de placement Ollama cloud | `list(string)` | `["node.labels.aisia.ollama_cloud == yes"]` | non |
+| `placement_vllm` | Contraintes de placement vLLM cloud | `list(string)` | `["node.labels.aisia.vllm == yes"]` | non |
 
 ## Outputs
 
@@ -173,6 +180,12 @@ order              = "stop-first"
 | `effective_bot_replicas` | Replicas bot effectifs (après dérivation tier) |
 | `effective_frontend_replicas` | Replicas frontend effectifs (après dérivation tier) |
 | `deploy_id` | ID unique de déploiement Terraform (label de traçabilité) |
+| `ollama_cloud_url` | URL interne du service Ollama cloud GPU (vide si désactivé) |
+| `vllm_cloud_url` | URL interne du service vLLM cloud GPU, API compatible OpenAI (vide si désactivé) |
+
+## Inférence locale GPU (v6.14.50)
+
+Services **optionnels** (désactivés par défaut) pour les modèles à poids ouverts sur les workers GPU provisionnés par les modules cloud (`gpu_pools`) : `ollama_cloud_image` et/ou `vllm_cloud_image` créent un service **global** placé par `node.labels.aisia.ollama_cloud == yes` et `node.labels.aisia.vllm == yes` (étiquettes posées avec la sortie `gpu_swarm_label_commands` du module cloud). Les modèles sont lus sur le disque local du nœud (`gpu_model_store_path`), jamais NFS. Transmettre le profil matériel avec `extra_env = module.<cloud>.aisia_env` (`AISIA_HARDWARE_PROFILE`). Quand un service est créé, le module pose lui-même `OLLAMA_CLOUD_HOST` / `VLLM_CLOUD_URL` / `VLLM_CLOUD_MODEL` sur l'application (tier « cloud » du routage local-first, lu seulement s'il répond ; sans service, aucune variable). Les images ne sont pas imposées : à épingler sur une version officielle vérifiée. Non prouvé sans déploiement réel : accès GPU effectif des conteneurs et démarrage de vLLM.
 
 ## Prérequis
 
@@ -212,7 +225,7 @@ order              = "stop-first"
 - [ ] `tofu validate` OK (module + examples)
 - [ ] README inputs/outputs/usage + examples présents
 - [ ] LICENSE MPL-2.0 présent
-- [ ] tag git `v6.14.49` poussé
+- [ ] tag git `v6.14.50` poussé
 - [ ] repo connecté sur registry.terraform.io (Publish Module)
 
 ## Licence
@@ -229,7 +242,7 @@ MPL-2.0 — voir [LICENSE](./LICENSE).
 | `docker_host` | `string` | `"unix:///var/run/docker.sock"` | — |
 | `stack_name` | `string` | `"aisia"` | Nom du stack Docker Swarm — préfixe des services (aisia_api, aisia_bot…). Doit correspondre au nom passé à 'docker stack deploy'. |
 | `image_registry` | `string` | `"registry.aisia.fr"` | Registry des images AISIA (ex. registry.aisia.fr ou ghcr.io/aisia). |
-| `image_tag` | `string` | `"v6.14.49"` | Tag d'image AISIA à déployer (ex. v6.14.49). Doit être un manifest multi-arch (arm64 + amd64). |
+| `image_tag` | `string` | `"v6.14.50"` | Tag d'image AISIA à déployer (ex. v6.14.50). Doit être un manifest multi-arch (arm64 + amd64). |
 | `image_frontend_name` | `string` | `"aisia-frontend"` | Nom de l'image frontend (sans registry ni tag). Ex. 'aisia-frontend' → registry/aisia-frontend:tag. |
 | `domain` | `string` | `""` | Domaine public de l'instance (ex. client.aisia.fr). Vide = pas de labels Traefik auto-générés. |
 | `api_domain` | `string` | `""` | Sous-domaine de l'API REST AISIA. Vide = 'api.<domain>' si domain est fourni, sinon désactivé. |
@@ -245,6 +258,13 @@ MPL-2.0 — voir [LICENSE](./LICENSE).
 | `update_parallelism` | `number` | `1` | Tâches mises à jour en parallèle. Règle AISIA : toujours 1 (jamais >= 2 --force ; un parallélisme élevé peut cascader en I/O). |
 | `update_delay` | `string` | `"60s"` | Délai entre chaque lot de rolling update (ex. '60s', '2m'). |
 | `extra_env` | `map(string)` | `{}` | Variables d'environnement supplémentaires injectées dans tous les services backend AISIA. |
+| `ollama_cloud_image` | `string` | `""` | Image Ollama du service cloud GPU (à épingler sur une version officielle vérifiée). Vide = service absent. |
+| `vllm_cloud_image` | `string` | `""` | Image vLLM (serveur compatible OpenAI) du service cloud GPU, à épingler sur une version officielle vérifiée. Vide = service absent. |
+| `vllm_cloud_model` | `string` | `""` | Modèle à poids ouverts servi par vLLM (identifiant du dépôt de modèles). Obligatoire si vllm_cloud_image est renseignée. |
+| `vllm_cloud_tensor_parallel` | `number` | `1` | Nombre de GPU sur lesquels vLLM répartit le modèle (--tensor-parallel-size) ; en général le nombre de GPU du nœud (profil <classe>-x<n>). |
+| `gpu_model_store_path` | `string` | `"/var/lib/aisia/models"` | Chemin du magasin de modèles sur les nœuds GPU : disque LOCAL du nœud, jamais NFS (valeur de la sortie gpu_model_store_path des modules cloud). |
+| `placement_ollama_cloud` | `list(string)` | `["node.labels.aisia.ollama_cloud == yes"]` | Contraintes de placement du service Ollama cloud GPU (mode global). |
+| `placement_vllm` | `list(string)` | `["node.labels.aisia.vllm == yes"]` | Contraintes de placement du service vLLM cloud GPU (mode global). |
 
 ### Outputs (parité `outputs.tf`)
 
@@ -263,6 +283,8 @@ MPL-2.0 — voir [LICENSE](./LICENSE).
 | `effective_bot_replicas` | Nombre de replicas effectif du bot (après dérivation tier). |
 | `effective_frontend_replicas` | Nombre de replicas effectif du frontend (après dérivation tier). |
 | `deploy_id` | ID unique de ce déploiement Terraform (stable par stack_name, utile pour le debugging). |
+| `ollama_cloud_url` | URL interne (réseau overlay) du service Ollama cloud GPU ; vide s'il est désactivé. |
+| `vllm_cloud_url` | URL interne (réseau overlay) du service vLLM cloud GPU (API compatible OpenAI) ; vide s'il est désactivé. |
 <!-- END_TF_DOCS -->
 
 <!-- TF-MODULE-DOCS:09_publications -->
@@ -272,24 +294,24 @@ MPL-2.0 — voir [LICENSE](./LICENSE).
 - **Référence API** : [api.aisia.fr/docs](https://api.aisia.fr/docs)
 - **Provider Terraform** : [aisia-foundation/aisia](https://registry.terraform.io/providers/aisia-foundation/aisia/latest/docs)
 - **Guide d'implémentation** : [getting-started](https://registry.terraform.io/providers/aisia-foundation/aisia/latest/docs/guides/getting-started)
-- **Version module / code** : **v6.14.49**
-- **PROD LIVE documentaire** : **v6.14.49** (runtime mesuré le 8 décembre 2026 ; le code privé du monolithe est v6.14.50 et n'est pas cette publication)
+- **Version module / code** : **v6.14.50**
+- **PROD LIVE documentaire** : **v6.14.49** (runtime cluster ; distinct du tag module)
 
 <!-- TF-REGISTRY-STATUS -->
 ## Statut publication registry (honnête)
 
-> Mesuré à la régénération docs · **version code TF** **v6.14.49** (`VERSION` modules + provider) · runtime mesuré **v6.14.49** le 8 décembre 2026.
+> Mesuré à la régénération docs · **version code TF** **v6.14.50** (`VERSION` modules + provider) · PROD LIVE documentaire **v6.14.49**.
 
 | Artefact | Repo | Public registry.terraform.io |
 |----------|------|------------------------------|
-| Provider `aisia-foundation/aisia` | `6.14.49` | **6.14.49** |
-| Module `terraform-aisia-cluster` (`cluster/aisia`) | `6.14.49` | **6.14.49** |
-| Module `terraform-aisia-swarm` (`swarm/aisia`) | `6.14.49` | **6.14.49** |
-| Module `terraform-aws-aisia` (`aisia/aws`) | `6.14.49` | **6.14.49** |
-| Module `terraform-azure-aisia` (`aisia/azure`) | `6.14.49` | **6.14.49** |
-| Module `terraform-google-aisia` (`aisia/google`) | `6.14.49` | **6.14.49** |
-| Module `terraform-ovh-aisia` (`aisia/ovh`) | `6.14.49` | **6.14.49** |
-| Module `terraform-scaleway-aisia` (`aisia/scaleway`) | `6.14.49` | **6.14.49** |
+| Provider `aisia-foundation/aisia` | `6.14.50` | **6.14.49** ❌ écart |
+| Module `terraform-aisia-cluster` (`cluster/aisia`) | `6.14.50` | **6.14.49** ❌ écart |
+| Module `terraform-aisia-swarm` (`swarm/aisia`) | `6.14.50` | **6.14.49** ❌ écart |
+| Module `terraform-aws-aisia` (`aisia/aws`) | `6.14.50` | **6.14.49** ❌ écart |
+| Module `terraform-azure-aisia` (`aisia/azure`) | `6.14.50` | **6.14.49** ❌ écart |
+| Module `terraform-google-aisia` (`aisia/google`) | `6.14.50` | **6.14.49** ❌ écart |
+| Module `terraform-ovh-aisia` (`aisia/ovh`) | `6.14.50` | **6.14.49** ❌ écart |
+| Module `terraform-scaleway-aisia` (`aisia/scaleway`) | `6.14.50` | **6.14.49** ❌ écart |
 
 HCP privé (`app.terraform.io/AISIA`) : modules + provider publiés via `scripts/ops/publish_terraform.sh --apply` (mesuré hors ce tableau). Le module Google public se vérifie sur l'API registry avant d'écrire une couverture. Une version publiée ne dit pas que le produit est complet.
 

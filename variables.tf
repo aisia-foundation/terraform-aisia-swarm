@@ -36,9 +36,9 @@ variable "image_registry" {
 }
 
 variable "image_tag" {
-  description = "Tag d'image AISIA à déployer (ex. v6.14.49). Doit être un manifest multi-arch (arm64 + amd64)."
+  description = "Tag d'image AISIA à déployer (ex. v6.14.50). Doit être un manifest multi-arch (arm64 + amd64)."
   type        = string
-  default     = "v6.14.49"
+  default     = "v6.14.50"
 }
 
 variable "image_frontend_name" {
@@ -185,8 +185,20 @@ locals {
   # Variables d'environnement communes : map, comme l'attend `container_spec.env`
   # de kreuzwerker/docker 3.x (une liste faisait échouer `terraform plan`,
   # mesure du 2026-11-29, scripts/ops/terraform_plan_proof.py).
+  # Tier « cloud » du routage local-first (app/local_runtime/cloud_tier.py) :
+  # variables posées seulement si le service correspondant est créé.
+  # Sans variable, l'application ignore le tier.
+  cloud_tier_env = merge(
+    local.ollama_cloud_enabled ? { OLLAMA_CLOUD_HOST = "http://${var.stack_name}_ollama-cloud:11434" } : {},
+    local.vllm_cloud_enabled ? {
+      VLLM_CLOUD_URL   = "http://${var.stack_name}_vllm-cloud:8000/v1"
+      VLLM_CLOUD_MODEL = var.vllm_cloud_model
+    } : {},
+  )
+
   base_env = merge(
     { AISIA_TIER = var.tier },
+    local.cloud_tier_env,
     var.extra_env
   )
 
@@ -210,4 +222,50 @@ locals {
 
   # Contraintes agent + GPU éventuel.
   agent_constraints = var.gpu_enabled ? concat(var.placement_agent, ["node.labels.gpu == true"]) : var.placement_agent
+}
+
+# --------------------------------------------------------------------------- #
+# Inférence locale GPU (Ollama, vLLM) — v6.14.50                               #
+# --------------------------------------------------------------------------- #
+
+variable "ollama_cloud_image" {
+  description = "Image Ollama du service cloud GPU (à épingler sur une version officielle vérifiée). Vide = service absent."
+  type        = string
+  default     = ""
+}
+
+variable "vllm_cloud_image" {
+  description = "Image vLLM (serveur compatible OpenAI) du service cloud GPU, à épingler sur une version officielle vérifiée. Vide = service absent."
+  type        = string
+  default     = ""
+}
+
+variable "vllm_cloud_model" {
+  description = "Modèle à poids ouverts servi par vLLM (identifiant du dépôt de modèles). Obligatoire si vllm_cloud_image est renseignée."
+  type        = string
+  default     = ""
+}
+
+variable "vllm_cloud_tensor_parallel" {
+  description = "Nombre de GPU sur lesquels vLLM répartit le modèle (--tensor-parallel-size) ; en général le nombre de GPU du nœud (profil <classe>-x<n>)."
+  type        = number
+  default     = 1
+}
+
+variable "gpu_model_store_path" {
+  description = "Chemin du magasin de modèles sur les nœuds GPU : disque LOCAL du nœud, jamais NFS (valeur de la sortie gpu_model_store_path des modules cloud)."
+  type        = string
+  default     = "/var/lib/aisia/models"
+}
+
+variable "placement_ollama_cloud" {
+  description = "Contraintes de placement du service Ollama cloud GPU (mode global)."
+  type        = list(string)
+  default     = ["node.labels.aisia.ollama_cloud == yes"]
+}
+
+variable "placement_vllm" {
+  description = "Contraintes de placement du service vLLM cloud GPU (mode global)."
+  type        = list(string)
+  default     = ["node.labels.aisia.vllm == yes"]
 }

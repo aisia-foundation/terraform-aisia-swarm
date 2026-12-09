@@ -2,6 +2,13 @@
 
 Format : [Keep a Changelog](https://keepachangelog.com/) · Versioning : SemVer AISIA-couplé.
 
+## [Unreleased] — placement GPU Ollama/vLLM (2026-12-04)
+
+Version proposée : **6.14.50** (mineure : variables et sorties rétro-compatibles).
+
+### Added
+- Services/Deployments optionnels `ollama_cloud` et `vllm_cloud` (désactivés par défaut), placés sur les nœuds GPU étiquetés par les modules cloud ; variables `ollama_cloud_image`, `vllm_cloud_image`, `vllm_cloud_model`, `gpu_model_store_path` et placement ; sorties d'URL/Service.
+
 ## [6.14.1] — 2026-09-24
 
 ### Alignement de version — aucun changement fonctionnel
@@ -253,7 +260,7 @@ Ce fichier garde son rôle d'origine. S'il décrit une campagne, un changelog ou
 
 ```mermaid
 flowchart LR
-  doc["Changelog — terraform-aisia-swarm"] --> live["Runtime 6.14.1 PARTIAL"]
+  doc["Changelog — terraform-aisia-swarm"] --> live["Runtime : voir LIVE_STATUS.json"]
   live --> ceremony["Cérémonie non close"]
-  ceremony --> last["Dernière all-green v6.13.10"]
+  ceremony --> last["Dernier all-green : voir LIVE_STATUS.json"]
 ```

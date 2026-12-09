@@ -62,3 +62,13 @@ output "deploy_id" {
   description = "ID unique de ce déploiement Terraform (stable par stack_name, utile pour le debugging)."
   value       = random_id.deploy_id.hex
 }
+
+output "ollama_cloud_url" {
+  description = "URL interne (réseau overlay) du service Ollama cloud GPU ; vide s'il est désactivé."
+  value       = local.ollama_cloud_enabled ? "http://${var.stack_name}_ollama-cloud:11434" : ""
+}
+
+output "vllm_cloud_url" {
+  description = "URL interne (réseau overlay) du service vLLM cloud GPU (API compatible OpenAI) ; vide s'il est désactivé."
+  value       = local.vllm_cloud_enabled ? "http://${var.stack_name}_vllm-cloud:8000/v1" : ""
+}
