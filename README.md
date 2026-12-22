@@ -8,7 +8,7 @@
 
 # terraform-aisia-swarm
 
-> **v6.14.52** — module cœur — déployer AISIA sur Docker Swarm existant
+> **v6.14.53** — module cœur — déployer AISIA sur Docker Swarm existant
 
 ## Cœur d'AISIA (identité produit)
 
@@ -89,9 +89,9 @@ provider "docker" {
 
 module "aisia" {
   source  = "aisia-foundation/swarm/aisia"
-  version = "6.14.52"
+  version = "6.14.53"
 
-  image_tag  = "v6.14.52"
+  image_tag  = "v6.14.53"
   stack_name = "aisia"
   tier       = "saas"     # free | saas | baas | paas
   domain     = "client.aisia.fr"
@@ -140,7 +140,7 @@ order              = "stop-first"
 | `docker_host` | string | `unix:///var/run/docker.sock` | URL du Swarm manager (informationnel — configurer le provider en amont) |
 | `stack_name` | string | `aisia` | Préfixe des services Swarm |
 | `image_registry` | string | `registry.aisia.fr` | Registry des images AISIA |
-| `image_tag` | string | `v6.14.52` | Tag d'image (manifest multi-arch requis) |
+| `image_tag` | string | `v6.14.53` | Tag d'image (manifest multi-arch requis) |
 | `image_frontend_name` | string | `aisia-frontend` | Nom de l'image frontend |
 | `domain` | string | `""` | Domaine public frontend (vide = pas de labels Traefik) |
 | `api_domain` | string | `""` | Domaine API (vide = `api.<domain>` si domain fourni) |
@@ -226,7 +226,7 @@ Services **optionnels** (désactivés par défaut) pour les modèles à poids ou
 - [ ] `tofu validate` OK (module + examples)
 - [ ] README inputs/outputs/usage + examples présents
 - [ ] LICENSE MPL-2.0 présent
-- [ ] tag git `v6.14.52` poussé
+- [ ] tag git `v6.14.53` poussé
 - [ ] repo connecté sur registry.terraform.io (Publish Module)
 
 ## Licence
@@ -243,7 +243,7 @@ MPL-2.0 — voir [LICENSE](./LICENSE).
 | `docker_host` | `string` | `"unix:///var/run/docker.sock"` | — |
 | `stack_name` | `string` | `"aisia"` | Nom du stack Docker Swarm — préfixe des services (aisia_api, aisia_bot…). Doit correspondre au nom passé à 'docker stack deploy'. |
 | `image_registry` | `string` | `"registry.aisia.fr"` | Registry des images AISIA (ex. registry.aisia.fr ou ghcr.io/aisia). |
-| `image_tag` | `string` | `"v6.14.52"` | Tag d'image AISIA à déployer (ex. v6.14.52). Doit être un manifest multi-arch (arm64 + amd64). |
+| `image_tag` | `string` | `"v6.14.53"` | Tag d'image AISIA à déployer (ex. v6.14.53). Doit être un manifest multi-arch (arm64 + amd64). |
 | `image_frontend_name` | `string` | `"aisia-frontend"` | Nom de l'image frontend (sans registry ni tag). Ex. 'aisia-frontend' → registry/aisia-frontend:tag. |
 | `domain` | `string` | `""` | Domaine public de l'instance (ex. client.aisia.fr). Vide = pas de labels Traefik auto-générés. |
 | `api_domain` | `string` | `""` | Sous-domaine de l'API REST AISIA. Vide = 'api.<domain>' si domain est fourni, sinon désactivé. |
@@ -295,12 +295,12 @@ MPL-2.0 — voir [LICENSE](./LICENSE).
 - **Référence API** : [aisia.fr/docs/api](https://aisia.fr/docs/api)
 - **Provider Terraform** : [aisia-foundation/aisia](https://registry.terraform.io/providers/aisia-foundation/aisia/latest/docs)
 - **Guide d'implémentation** : [getting-started](https://registry.terraform.io/providers/aisia-foundation/aisia/latest/docs/guides/getting-started)
-- **Version du module** : **v6.14.52**
+- **Version du module** : **v6.14.53**
 
 <!-- TF-REGISTRY-STATUS -->
 ## Version et registre public
 
-Cette page documente la version **v6.14.52**, commune au provider et aux modules. La page du registre indique la dernière version publiée.
+Cette page documente la version **v6.14.53**, commune au provider et aux modules. La page du registre indique la dernière version publiée.
 
 | Artefact | Registre public |
 |----------|-----------------|
